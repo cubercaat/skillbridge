@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: { outputFileTracingIncludes: { '/api/setup-sql': ['./src/app/api/setup-sql/setup.sql.txt'] } },
   images: { remotePatterns: [{ protocol: 'https', hostname: '*.supabase.co' }] },
   async headers() {
     return [{ source: '/(.*)', headers: [
