@@ -25,7 +25,7 @@ export default async function Landing() {
       <header className="sticky top-0 z-40 border-b border-line/70 bg-white/85 backdrop-blur">
         <div className="mx-auto flex h-[68px] max-w-[1240px] items-center gap-6 px-4 sm:px-6">
           <Logo />
-          <nav className="ml-6 hidden gap-6 text-[14.5px] text-ink/75 md:flex" aria-label="Public">
+          <nav className="ml-6 hidden gap-6 whitespace-nowrap text-[14.5px] text-ink/75 lg:flex" aria-label="Public">
             <Link href="/jobs" className="hover:text-ink">{t.findJobs}</Link><Link href="/talent" className="hover:text-ink">{t.findTalent}</Link>
             <Link href="/services" className="hover:text-ink">{t.services}</Link><Link href="/tasks" className="hover:text-ink">{t.microtasks}</Link>
           </nav>
@@ -77,7 +77,7 @@ export default async function Landing() {
             {talent.items.slice(0, 6).map((p) => (
               <Link key={p.user_id} href={`/talent/${p.username}`} className="w-[200px] shrink-0 snap-start sm:w-auto"><Card hover className="p-5 text-center">
                 <Avatar src={p.avatar_url} name={p.full_name} size={72} className="mx-auto" />
-                <p className="mt-3 truncate font-semibold text-ink">{p.full_name}</p><p className="truncate text-[13px] text-mute">{p.headline?.split('·')[0]}</p>
+                <p className="mt-3 truncate font-semibold text-ink">{p.full_name}</p><p className="truncate text-[13px] text-mute">{p.headline}</p>
                 <p className="mt-2 flex items-center justify-center gap-1 text-[13px]"><Star className="h-3.5 w-3.5 fill-ink" />{p.rating_avg.toFixed(2)}</p>
               </Card></Link>
             ))}
