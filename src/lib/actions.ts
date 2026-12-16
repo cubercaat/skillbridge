@@ -10,7 +10,14 @@ import { getDict } from './i18n/server';
 export type ActionResult = { ok: boolean; error?: string; fieldErrors?: Record<string, string[]>; data?: unknown };
 const demo = (): ActionResult => ({ ok: false, error: getDict().demoAction });
 const fail = (e: unknown): ActionResult => ({ ok: false, error: e instanceof Error ? e.message : String((e as any)?.message ?? e) });
-const site = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+import { headers } from 'next/headers';
+// Public site URL for email links: explicit env, else the request's own origin (works on Vercel without config).
+const site = () => {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  const h = headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  return host ? `${h.get('x-forwarded-proto') ?? 'https'}://${host}` : 'http://localhost:3000';
+};
 
 async function authed() {
   const sb = supabaseServer();
