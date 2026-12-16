@@ -2,15 +2,17 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Top } from '@/components/shell';
 import { Badge, Card, btn } from '@/components/ui';
+import { getDict } from '@/lib/i18n/server';
 export const metadata = { title: 'Plans' };
-const plans = [
-  { name: 'Free', price: '$0', note: 'Everything you need to start', items: ['Public profile & portfolio', 'Apply to jobs', 'Accept microtasks', 'Post jobs and hire'], cta: ['/register', 'Create free account'], dark: false },
-  { name: 'SkillBridge Pro', price: 'Coming soon', note: 'For people who work here every week', items: ['Highlighted profile in Find Talent', 'More active applications', 'Profile & proposal analytics', 'Priority support'], cta: ['/help', 'Ask about Pro'], dark: true },
-];
 export default function Pricing() {
+  const t = getDict();
+  const plans = [
+    { name: t.free, price: '$0', note: t.freeNote, items: [t.freeI1, t.freeI2, t.freeI3, t.freeI4], cta: ['/register', t.createFree], dark: false },
+    { name: 'SkillBridge Pro', price: t.comingSoon, note: t.proNote, items: [t.pro1, t.pro2, t.pro3, t.pro4], cta: ['/help', t.askPro], dark: true },
+  ];
   return (
     <>
-      <Top title="Plans" />
+      <Top title={t.plansTitle} />
       <div className="grid gap-5 md:grid-cols-2">
         {plans.map((p) => (
           <Card key={p.name} className={p.dark ? 'border-0 bg-[linear-gradient(140deg,#0b4a3d,#087F67_60%,#12A383)] p-8 text-white' : 'p-8'}>

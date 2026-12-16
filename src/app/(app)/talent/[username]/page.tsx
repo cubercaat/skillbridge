@@ -28,7 +28,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
               <p className="text-[15px] text-mute">{p.headline}</p>
             </div>
             <div className="flex flex-wrap gap-2 pb-1">
-              {own ? <Link href="/dashboard/settings" className={btn('outline')}>Edit profile</Link> : <>
+              {own ? <Link href="/dashboard/settings" className={btn('outline')}>{t.editProfile}</Link> : <>
                 <SaveButton kind="freelancer" id={p.user_id} />
               </>}
             </div>
@@ -45,7 +45,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="p-6 sm:p-8">
           <h2 className="text-[18px] font-semibold text-ink">{t.about}</h2>
-          <p className="mt-3 whitespace-pre-line text-[15px] leading-[1.7] text-ink/85">{p.about ?? `${p.headline}. Based in ${p.country}.`}</p>
+          <p className="mt-3 whitespace-pre-line text-[15px] leading-[1.7] text-ink/85">{p.about ?? `${p.headline} · ${p.country}`}</p>
           {services.length > 0 && <>
             <h2 className="mt-8 text-[18px] font-semibold text-ink">{t.services}</h2>
             <ul className="mt-3 divide-y divide-line">{services.map((s) => <li key={s.id} className="flex items-center justify-between gap-4 py-3 text-[15px]"><span>{s.title}</span><span className="shrink-0 text-mute">{t.from} <b className="text-ink">{money(s.price_from)}</b></span></li>)}</ul>

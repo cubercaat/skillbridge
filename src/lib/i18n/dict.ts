@@ -1,3 +1,4 @@
+import { more, type More } from './more';
 // Centralised UI strings. Add a language by adding one more object with the same keys.
 const en = {
   tagline: 'Your Skills. Your Opportunities. Your Future.',
@@ -50,9 +51,10 @@ const en = {
   tasksTitle: 'Microtasks', tasksSub: 'Small, well-defined tasks you can finish today.', acceptTask: 'Accept task', spotsLeft: 'spots left',
   servicesTitle: 'Services', servicesSub: 'Ready-made packages from verified sellers.', from: 'From', days: 'days',
 };
-export type Dict = typeof en;
+type Base = typeof en;
+export type Dict = Base & More;
 
-const uz: Dict = {
+const uz: Base = {
   tagline: "Ko'nikmangiz. Imkoniyatingiz. Kelajagingiz.",
   nav_main: 'Asosiy', nav_workspace: 'Ish joyi', nav_account: 'Hisob',
   discover: 'Kashf etish', dashboard: 'Boshqaruv', findJobs: 'Ish topish', findTalent: 'Mutaxassis topish', services: 'Xizmatlar',
@@ -100,7 +102,7 @@ const uz: Dict = {
   servicesTitle: 'Xizmatlar', servicesSub: 'Tasdiqlangan sotuvchilardan tayyor paketlar.', from: 'Narxi', days: 'kun',
 };
 
-const ru: Dict = {
+const ru: Base = {
   tagline: 'Ваши навыки. Ваши возможности. Ваше будущее.',
   nav_main: 'Главное', nav_workspace: 'Работа', nav_account: 'Аккаунт',
   discover: 'Обзор', dashboard: 'Панель', findJobs: 'Найти работу', findTalent: 'Найти специалиста', services: 'Услуги',
@@ -148,7 +150,7 @@ const ru: Dict = {
   servicesTitle: 'Услуги', servicesSub: 'Готовые пакеты от проверенных продавцов.', from: 'От', days: 'дн.',
 };
 
-export const dicts = { en, uz, ru } as const;
+export const dicts: Record<'en' | 'uz' | 'ru', Dict> = { en: { ...en, ...more.en }, uz: { ...uz, ...more.uz }, ru: { ...ru, ...more.ru } };
 export type Lang = keyof typeof dicts;
 export const LANGS: { code: Lang; label: string }[] = [
   { code: 'en', label: 'English' }, { code: 'uz', label: "O'zbekcha" }, { code: 'ru', label: 'Русский' },

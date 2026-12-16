@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Search, UserRoundCheck, FileSignature, Handshake, Wallet, ShieldCheck, Languages, Layers, ListChecks, Lock, Flag, Star } from 'lucide-react';
 import { Logo } from '@/components/logo';
+import { LangSwitch } from '@/components/shell';
 import { Avatar, Badge, Card, btn } from '@/components/ui';
 import { JobCard, catName } from '@/components/discover';
 import { getCategories, getServices, searchJobs, searchTalent } from '@/lib/data';
@@ -15,26 +16,10 @@ export default async function Landing() {
   const t = getDict(), lang = getLang();
   const [cats, talent, jobs, services] = await Promise.all([getCategories(), searchTalent({}), searchJobs({}), getServices()]);
   const sample = !isConfigured && <Badge tone="amber" className="ml-3 align-middle">{t.sample}</Badge>;
-  const steps = [
-    [UserRoundCheck, 'Create one account', 'Work, hire, or both — switch modes any time without a second account.'],
-    [Search, 'Find the right match', 'Search jobs, services, microtasks and people with real filters.'],
-    [FileSignature, 'Agree on the work', 'Proposals, prices and deadlines are recorded on the platform.'],
-    [Handshake, 'Deliver & approve', 'Projects and orders track every status change until approval.'],
-  ] as const;
-  const why = [
-    [Layers, 'Four ways to work', 'Jobs, ready-made services, quick microtasks and a talent directory in one place.'],
-    [ListChecks, 'Small tasks count', 'Microtasks let newcomers earn and build a track record from day one.'],
-    [Languages, 'Built multilingual', 'English, Uzbek and Russian from the start, with more to come.'],
-    [Wallet, 'Clear money flow', 'A double-entry ledger records every payment, fee and payout.'],
-  ] as const;
-  const safety = [[ShieldCheck, 'Server-side permissions', 'Every record is protected by row-level security in the database.'], [Flag, 'Report & block', 'Report listings, messages or users; moderators review every case.'], [Lock, 'No card storage', 'Payments go through licensed providers; we never store card numbers.']] as const;
-  const faq = [
-    ['Is SkillBridge free to join?', 'Yes. Creating an account, building a profile and applying to jobs is free.'],
-    ['Can I both hire and work?', 'Yes. Choose “Both” when you register and switch between freelancer and client mode from your profile menu.'],
-    ['What are microtasks?', 'Short, well-defined pieces of work with a fixed payment and deadline — translating a page, cleaning a sheet, designing a story template.'],
-    ['How do payments work?', 'Payments run through a payment provider and are recorded in a ledger. Until a provider is connected, the platform runs a clearly marked sandbox flow.'],
-    ['Who can take paid work?', 'Paid work and payouts require confirming you are 18 or older and may require identity verification depending on your country.'],
-  ];
+  const steps = [[UserRoundCheck, t.s1h, t.s1p], [Search, t.s2h, t.s2p], [FileSignature, t.s3h, t.s3p], [Handshake, t.s4h, t.s4p]] as const;
+  const why = [[Layers, t.w1h, t.w1p], [ListChecks, t.w2h, t.w2p], [Languages, t.w3h, t.w3p], [Wallet, t.w4h, t.w4p]] as const;
+  const safety = [[ShieldCheck, t.sf1h, t.sf1p], [Flag, t.sf2h, t.sf2p], [Lock, t.sf3h, t.sf3p]] as const;
+  const faq = [[t.fq1, t.fa1], [t.fq2, t.fa2], [t.fq3, t.fa3], [t.fq4, t.fa4], [t.fq5, t.fa5]];
   return (
     <div className="bg-page">
       <header className="sticky top-0 z-40 border-b border-line/70 bg-white/85 backdrop-blur">
@@ -44,7 +29,7 @@ export default async function Landing() {
             <Link href="/jobs" className="hover:text-ink">{t.findJobs}</Link><Link href="/talent" className="hover:text-ink">{t.findTalent}</Link>
             <Link href="/services" className="hover:text-ink">{t.services}</Link><Link href="/tasks" className="hover:text-ink">{t.microtasks}</Link>
           </nav>
-          <div className="ml-auto flex items-center gap-2"><Link href="/login" className={btn('ghost', 'md', 'hidden sm:inline-flex')}>{t.login}</Link><Link href="/register" className={btn('dark')}>{t.register}</Link></div>
+          <div className="ml-auto flex items-center gap-2"><LangSwitch className="flex" /><Link href="/login" className={btn('ghost', 'md', 'hidden sm:inline-flex')}>{t.login}</Link><Link href="/register" className={btn('dark', 'md', 'h-10 px-3.5 text-[13px] sm:h-11 sm:px-5 sm:text-sm')}>{t.register}</Link></div>
         </div>
       </header>
 
@@ -64,10 +49,10 @@ export default async function Landing() {
                 <div className="mt-6 flex flex-wrap gap-3"><Link href="/jobs" className={btn('brand', 'lg')}>{t.findWork}<ArrowRight className="h-4 w-4" /></Link><Link href="/talent" className={btn('outline', 'lg')}>{t.hireTalent}</Link></div>
               </div>
               <div className="relative hidden min-h-[480px] lg:block">
-                <div className="absolute bottom-0 right-8 top-10 w-[82%] overflow-hidden rounded-t-[30px]"><Image src="/img/hero.jpg" alt="Professional portrait" fill priority sizes="40vw" className="object-cover object-[50%_25%]" /></div>
+                <div className="absolute bottom-0 right-8 top-10 w-[82%] overflow-hidden rounded-t-[30px]"><Image src="/img/hero.jpg" alt={t.heroAlt} fill priority sizes="40vw" className="object-cover object-[50%_25%]" /></div>
                 <div className="absolute bottom-10 left-0 w-[260px] rounded-2xl border border-white/70 bg-white/95 p-4 shadow-lift backdrop-blur">
                   <div className="flex -space-x-2.5">{talent.items.slice(0, 4).map((p) => <Avatar key={p.user_id} src={p.avatar_url} name={p.full_name} size={36} className="ring-2 ring-white" />)}</div>
-                  <p className="mt-3 text-[14px] font-semibold text-ink">Developers, designers, translators</p><p className="text-[12.5px] text-mute">and more, in one marketplace</p>
+                  <p className="mt-3 text-[14px] font-semibold text-ink">{t.heroCard1}</p><p className="text-[12.5px] text-mute">{t.heroCard2}</p>
                 </div>
               </div>
             </div>
@@ -117,7 +102,7 @@ export default async function Landing() {
         <section id="how" className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6">
           <h2 className="text-[28px] font-semibold tracking-tight">{t.howItWorks}</h2>
           <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{steps.map(([I, h, p], i) => (
-            <li key={h}><Card className="h-full p-6"><div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-dark text-white"><I className="h-5 w-5" /></span><span className="text-[13px] font-medium text-mute">Step {i + 1}</span></div>
+            <li key={h}><Card className="h-full p-6"><div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-dark text-white"><I className="h-5 w-5" /></span><span className="text-[13px] font-medium text-mute">{t.step} {i + 1}</span></div>
               <h3 className="mt-5 text-[17px] font-semibold">{h}</h3><p className="mt-1.5 text-[14px] leading-relaxed text-mute">{p}</p></Card></li>))}</ol>
         </section>
 
@@ -125,7 +110,7 @@ export default async function Landing() {
           <div className="grid gap-5 lg:grid-cols-[1fr_1.3fr]">
             <div className="rounded-card bg-dark p-8 text-white sm:p-10">
               <h2 className="text-[30px] font-semibold leading-tight tracking-tight">{t.why}</h2>
-              <p className="mt-3 text-white/65">A marketplace where skill — not just reviews from years ago — gets you the next opportunity.</p>
+              <p className="mt-3 text-white/65">{t.whyText}</p>
               <ul className="mt-8 space-y-5">{safety.map(([I, h, p]) => <li key={h} className="flex gap-4"><I className="mt-0.5 h-5 w-5 shrink-0 text-brand-2" /><div><p className="font-medium">{h}</p><p className="text-[14px] text-white/60">{p}</p></div></li>)}</ul>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">{why.map(([I, h, p]) => <Card key={h} className="p-6"><I className="h-6 w-6 text-brand" /><h3 className="mt-4 text-[17px] font-semibold">{h}</h3><p className="mt-1.5 text-[14px] leading-relaxed text-mute">{p}</p></Card>)}</div>
@@ -149,7 +134,7 @@ export default async function Landing() {
       <footer className="border-t border-line bg-white">
         <div className="mx-auto grid max-w-[1240px] gap-8 px-4 py-12 sm:grid-cols-4 sm:px-6">
           <div><Logo /><p className="mt-3 text-[14px] text-mute">{t.tagline}</p></div>
-          {[['Platform', [['/jobs', t.findJobs], ['/talent', t.findTalent], ['/services', t.services], ['/tasks', t.microtasks]]], ['Company', [['/#how', t.howItWorks], ['/pricing', 'Pricing'], ['/help', t.helpCenter]]], ['Legal', [['/terms', 'Terms'], ['/privacy', 'Privacy']]]].map(([h, links]) => (
+          {[[t.platform, [['/jobs', t.findJobs], ['/talent', t.findTalent], ['/services', t.services], ['/tasks', t.microtasks]]], [t.company, [['/#how', t.howItWorks], ['/pricing', t.pricing], ['/help', t.helpCenter]]], [t.legal, [['/terms', t.terms], ['/privacy', t.privacy]]]].map(([h, links]) => (
             <div key={h as string}><p className="text-[13px] font-semibold uppercase tracking-wide text-mute">{h as string}</p><ul className="mt-3 space-y-2">{(links as string[][]).map(([href, l]) => <li key={href}><Link href={href} className="text-[14.5px] text-ink/80 hover:text-ink">{l}</Link></li>)}</ul></div>
           ))}
         </div>

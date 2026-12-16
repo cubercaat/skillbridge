@@ -2,6 +2,16 @@ import 'server-only';
 import { supabaseServer } from './supabase/server';
 import { demoCategories, demoJobs, demoServices, demoTalent, demoTasks } from './demo';
 import type { Application, Category, Job, Microtask, Notification, Service, Talent } from './types';
+import { getLang } from './i18n/server';
+import { demoDurationT, demoHeadlineT, demoJobT, demoPlaceT, demoServiceT, demoTaskT } from './demo-i18n';
+
+// Demo content in the visitor's language (demo mode only).
+const L = () => { const l = getLang(); return l === 'en' ? null : l; };
+const place = (v: string | null) => { const l = L(); return v && l ? demoPlaceT[l][v] ?? v : v; };
+const dJobs = (): Job[] => { const l = L(); return demoJobs.map((j) => !l ? j : { ...j, title: demoJobT[l][j.id]?.[0] ?? j.title, description: demoJobT[l][j.id]?.[1] ?? j.description, duration: j.duration ? demoDurationT[l][j.duration] ?? j.duration : null, location: place(j.location), client: j.client ? { ...j.client, country: place(j.client.country) } : null }); };
+const dTalent = (): Talent[] => { const l = L(); return demoTalent.map((t) => !l ? t : { ...t, headline: demoHeadlineT[l][t.user_id] ?? t.headline, country: place(t.country) }); };
+const dServices = (): Service[] => { const l = L(); return demoServices.map((x) => !l ? x : { ...x, title: demoServiceT[l][x.id] ?? x.title }); };
+const dTasks = (): Microtask[] => { const l = L(); return demoTasks.map((k) => !l ? k : { ...k, title: demoTaskT[l][k.id]?.[0] ?? k.title, requirements: demoTaskT[l][k.id]?.[1] ?? k.requirements }); };
 
 export const PAGE_SIZE = 12;
 const sb = () => supabaseServer();
@@ -18,7 +28,7 @@ export async function searchJobs(f: JobFilters): Promise<{ items: Job[]; total: 
   const page = Math.max(1, f.page ?? 1);
   const c = sb();
   if (!c) {
-    let list = demoJobs.filter((j) =>
+    let list = dJobs().filter((j) =>
       (!f.q || (j.title + ' ' + j.description + ' ' + j.skills.join(' ')).toLowerCase().includes(f.q.toLowerCase())) &&
       (!f.cat || String(j.category_id) === f.cat) && (!f.level || j.experience === f.level) && (!f.type || j.pay_type === f.type));
     if (f.sort === 'budget') list = [...list].sort((a, b) => b.budget_max - a.budget_max);
@@ -37,7 +47,7 @@ export async function searchJobs(f: JobFilters): Promise<{ items: Job[]; total: 
 
 export async function getJob(id: string): Promise<Job | null> {
   const c = sb();
-  if (!c) return demoJobs.find((j) => j.id === id) ?? null;
+  if (!c) return dJobs().find((j) => j.id === id) ?? null;
   const { data } = await c.from('jobs').select('*, client:profiles!jobs_client_id_fkey(full_name,username,avatar_url,country)').eq('id', id).maybeSingle();
   return (data as Job) ?? null;
 }
@@ -54,9 +64,9 @@ export async function searchTalent(f: TalentFilters): Promise<{ items: Talent[];
   const page = Math.max(1, f.page ?? 1);
   const c = sb();
   if (!c) {
-    const list = demoTalent.filter((t) =>
+    const list = dTalent().filter((t) =>
       (!f.q || (t.full_name + t.headline + (t.skills ?? []).join(' ')).toLowerCase().includes(f.q.toLowerCase())) &&
-      (!f.country || t.country === f.country) && (!f.avail || t.availability === f.avail) &&
+      (!f.country || (t.country ?? '').toLowerCase().includes(f.country.toLowerCase())) && (!f.avail || t.availability === f.avail) &&
       (!f.maxRate || (t.hourly_rate ?? 0) <= Number(f.maxRate)) && (!f.minRating || t.rating_avg >= Number(f.minRating)));
     return { items: list, total: list.length };
   }
@@ -73,7 +83,7 @@ export async function searchTalent(f: TalentFilters): Promise<{ items: Talent[];
 
 export async function getTalent(username: string): Promise<Talent | null> {
   const c = sb();
-  if (!c) return demoTalent.find((t) => t.username === username) ?? null;
+  if (!c) return dTalent().find((t) => t.username === username) ?? null;
   const { data } = await c.from('profiles').select('*, user_skills(skills(name))').eq('username', username).maybeSingle();
   if (!data) return null;
   const skills = ((data as any).user_skills ?? []).map((s: any) => s.skills?.name).filter(Boolean);
@@ -82,7 +92,7 @@ export async function getTalent(username: string): Promise<Talent | null> {
 
 export async function getServices(q?: string, cat?: string): Promise<Service[]> {
   const c = sb();
-  if (!c) return demoServices.filter((s) => (!q || s.title.toLowerCase().includes(q.toLowerCase())) && (!cat || String(s.category_id) === cat));
+  if (!c) return dServices().filter((s) => (!q || s.title.toLowerCase().includes(q.toLowerCase())) && (!cat || String(s.category_id) === cat));
   let query = c.from('services').select('*, seller:profiles!services_seller_id_fkey(full_name,username,avatar_url), service_packages(price,delivery_days,tier)').eq('status', 'active');
   if (q) query = query.textSearch('search', q, { type: 'websearch', config: 'simple' });
   if (cat) query = query.eq('category_id', Number(cat));
@@ -95,7 +105,7 @@ export async function getServices(q?: string, cat?: string): Promise<Service[]> 
 
 export async function getTasks(cat?: string): Promise<Microtask[]> {
   const c = sb();
-  if (!c) return demoTasks.filter((t) => !cat || String(t.category_id) === cat);
+  if (!c) return dTasks().filter((t) => !cat || String(t.category_id) === cat);
   let q = c.from('microtasks').select('*').eq('status', 'published').gt('deadline', new Date().toISOString());
   if (cat) q = q.eq('category_id', Number(cat));
   const { data } = await q.order('created_at', { ascending: false }).limit(60);
@@ -103,7 +113,7 @@ export async function getTasks(cat?: string): Promise<Microtask[]> {
 }
 export async function getTask(id: string): Promise<Microtask | null> {
   const c = sb();
-  if (!c) return demoTasks.find((t) => t.id === id) ?? null;
+  if (!c) return dTasks().find((t) => t.id === id) ?? null;
   const { data } = await c.from('microtasks').select('*').eq('id', id).maybeSingle();
   return (data as Microtask) ?? null;
 }

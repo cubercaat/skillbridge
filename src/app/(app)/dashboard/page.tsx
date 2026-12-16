@@ -44,7 +44,7 @@ export default async function DiscoverPage() {
             <Link href="/jobs" className="text-[14px] font-medium text-brand hover:underline">{t.viewAll}</Link>
           </div>
           {jobs.items.length ? <div className="grid gap-4 lg:grid-cols-2">{jobs.items.slice(0, 4).map((j) => <JobCard key={j.id} job={j} t={t} />)}</div>
-            : <Card className="flex flex-wrap items-center justify-between gap-4 p-6"><p className="text-mute">No open jobs yet. Be the first to post one.</p><Link href="/dashboard/jobs/new" className={btn('dark')}>{t.postJob}</Link></Card>}
+            : <Card className="flex flex-wrap items-center justify-between gap-4 p-6"><p className="text-mute">{t.noJobsYet}</p><Link href="/dashboard/jobs/new" className={btn('dark')}>{t.postJob}</Link></Card>}
         </section>
       </div>
     </>

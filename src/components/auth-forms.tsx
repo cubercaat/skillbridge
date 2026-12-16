@@ -9,16 +9,17 @@ import { Eye, EyeOff, MailCheck } from 'lucide-react';
 import { Button, Field, Input, Select } from './ui';
 import { useI18n } from '@/lib/i18n/client';
 import { forgotAction, loginAction, registerAction, resetPasswordAction } from '@/lib/actions';
-import { cn } from '@/lib/utils';
+import { cn, tr } from '@/lib/utils';
 
 const COUNTRIES = ['Uzbekistan', 'Kazakhstan', 'Kyrgyzstan', 'Tajikistan', 'Turkmenistan', 'Russia', 'Turkey', 'United Arab Emirates', 'Germany', 'United Kingdom', 'United States', 'Canada', 'India', 'Pakistan', 'Philippines', 'Indonesia', 'Egypt', 'Nigeria', 'Brazil', 'Other'];
 
 function Password({ id, reg, invalid }: { id: string; reg: any; invalid?: boolean }) {
+  const { t } = useI18n();
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
       <Input id={id} type={show ? 'text' : 'password'} autoComplete={id === 'pw-new' ? 'new-password' : 'current-password'} aria-invalid={invalid} className="pr-11" {...reg} />
-      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-mute hover:bg-black/5">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? t.hidePw : t.showPw} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-mute hover:bg-black/5">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
     </div>
   );
 }
@@ -50,14 +51,14 @@ export function LoginForm() {
 }
 
 const reg = z.object({
-  full_name: z.string().trim().min(2, 'Enter your name'),
-  username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, '3–30 lowercase letters, numbers or _'),
-  email: z.string().trim().email('Enter a valid email'),
-  password: z.string().min(10, 'At least 10 characters').regex(/\d/, 'Include a number').regex(/[A-Za-z]/, 'Include a letter'),
-  country: z.string().min(2, 'Choose your country'),
+  full_name: z.string().trim().min(2, 'v_name'),
+  username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, 'v_username'),
+  email: z.string().trim().email('v_email'),
+  password: z.string().min(10, 'v_pw10').regex(/\d/, 'v_pwNum').regex(/[A-Za-z]/, 'v_pwLetter'),
+  country: z.string().min(2, 'v_country'),
   language: z.enum(['en', 'uz', 'ru']),
   intent: z.enum(['freelancer', 'client', 'both']),
-  terms: z.literal(true, { errorMap: () => ({ message: 'Please accept the terms' }) }),
+  terms: z.literal(true, { errorMap: () => ({ message: 'v_terms' }) }),
 });
 export function RegisterForm() {
   const { t, lang } = useI18n();
@@ -83,17 +84,17 @@ export function RegisterForm() {
               <input type="radio" value={v} className="sr-only" {...f.register('intent')} />{l}</label>))}</div>
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="fn" label={t.fullName} error={e.full_name?.message}><Input id="fn" autoComplete="name" aria-invalid={!!e.full_name} {...f.register('full_name')} /></Field>
-          <Field id="un" label={t.username} error={e.username?.message}><Input id="un" autoComplete="username" aria-invalid={!!e.username} {...f.register('username')} /></Field>
+          <Field id="fn" label={t.fullName} error={tr(t, e.full_name?.message)}><Input id="fn" autoComplete="name" aria-invalid={!!e.full_name} {...f.register('full_name')} /></Field>
+          <Field id="un" label={t.username} error={tr(t, e.username?.message)}><Input id="un" autoComplete="username" aria-invalid={!!e.username} {...f.register('username')} /></Field>
         </div>
-        <Field id="em" label={t.email} error={e.email?.message}><Input id="em" type="email" autoComplete="email" aria-invalid={!!e.email} {...f.register('email')} /></Field>
-        <Field id="pw-new" label={t.password} error={e.password?.message} hint="10+ characters with a letter and a number"><Password id="pw-new" reg={f.register('password')} invalid={!!e.password} /></Field>
+        <Field id="em" label={t.email} error={tr(t, e.email?.message)}><Input id="em" type="email" autoComplete="email" aria-invalid={!!e.email} {...f.register('email')} /></Field>
+        <Field id="pw-new" label={t.password} error={tr(t, e.password?.message)} hint={t.pwHint}><Password id="pw-new" reg={f.register('password')} invalid={!!e.password} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="co" label={t.country} error={e.country?.message}><Select id="co" aria-invalid={!!e.country} {...f.register('country')}><option value="">—</option>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+          <Field id="co" label={t.country} error={tr(t, e.country?.message)}><Select id="co" aria-invalid={!!e.country} {...f.register('country')}><option value="">—</option>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
           <Field id="la" label={t.language}><Select id="la" {...f.register('language')}><option value="en">English</option><option value="uz">O'zbekcha</option><option value="ru">Русский</option></Select></Field>
         </div>
         <label className="flex items-start gap-3 text-[13.5px] text-mute"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#087F67]" {...f.register('terms')} />
-          <span>I agree to the <Link href="/terms" className="text-ink underline">Terms</Link> and <Link href="/privacy" className="text-ink underline">Privacy Policy</Link>.{e.terms && <span role="alert" className="block text-red-600">{e.terms.message}</span>}</span></label>
+          <span>{t.agree1} <Link href="/terms" className="text-ink underline">{t.terms}</Link> {t.and} <Link href="/privacy" className="text-ink underline">{t.privacyPolicy}</Link>.{e.terms && <span role="alert" className="block text-red-600">{tr(t, e.terms.message)}</span>}</span></label>
         <Button type="submit" size="lg" className="w-full" loading={f.formState.isSubmitting}>{t.register}</Button>
       </form>
       <p className="mt-6 text-center text-sm text-mute">{t.haveAccount} <Link href="/login" className="font-medium text-ink hover:underline">{t.login}</Link></p>
@@ -106,7 +107,7 @@ export function ForgotForm() {
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState<string>();
   const f = useForm<{ email: string }>();
-  if (sent) return <div className="text-center"><MailCheck className="mx-auto h-12 w-12 text-brand" /><h1 className="mt-4 text-2xl font-semibold">{t.checkEmail}</h1><p className="mt-2 text-mute">If an account exists for that address, a reset link is on its way.</p><Link href="/login" className="mt-6 inline-block font-medium text-brand">{t.login}</Link></div>;
+  if (sent) return <div className="text-center"><MailCheck className="mx-auto h-12 w-12 text-brand" /><h1 className="mt-4 text-2xl font-semibold">{t.checkEmail}</h1><p className="mt-2 text-mute">{t.resetSent}</p><Link href="/login" className="mt-6 inline-block font-medium text-brand">{t.login}</Link></div>;
   return (
     <>
       <h1 className="text-[30px] font-semibold tracking-tight">{t.forgot}</h1>
@@ -121,16 +122,17 @@ export function ForgotForm() {
 }
 
 export function ResetForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const [err, setErr] = useState<string>();
   const f = useForm<{ password: string }>();
   return (
     <>
-      <h1 className="text-[30px] font-semibold tracking-tight">Set a new password</h1>
+      <h1 className="text-[30px] font-semibold tracking-tight">{t.newPwTitle}</h1>
       <form noValidate className="mt-8 space-y-4" onSubmit={f.handleSubmit(async (v) => { const r = await resetPasswordAction(v.password); r.ok ? router.push('/dashboard') : setErr(r.error); })}>
         <FormError msg={err} />
-        <Field id="pw-new" label="New password" hint="10+ characters"><Password id="pw-new" reg={f.register('password', { required: true })} /></Field>
-        <Button type="submit" size="lg" className="w-full" loading={f.formState.isSubmitting}>Save password</Button>
+        <Field id="pw-new" label={t.newPw} hint={t.v_pw10}><Password id="pw-new" reg={f.register('password', { required: true })} /></Field>
+        <Button type="submit" size="lg" className="w-full" loading={f.formState.isSubmitting}>{t.savePw}</Button>
       </form>
     </>
   );

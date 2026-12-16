@@ -14,7 +14,7 @@ export function HeroBanner({ t }: { t: Dict }) {
           <span className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-brand/15 bg-brand-50 px-3 py-1 text-[12.5px] font-medium text-brand">
             <Sparkles className="h-3.5 w-3.5" />{t.tagline}
           </span>
-          <h2 className="text-[38px] font-bold uppercase leading-[1.02] tracking-[-0.02em] text-ink sm:text-[46px]">
+          <h2 className="text-[clamp(26px,7vw,34px)] font-bold uppercase leading-[1.04] tracking-[-0.02em] text-ink md:text-[clamp(30px,2.6vw,44px)]">
             {t.heroTitle1}<br />{t.heroTitle2}
           </h2>
           <p className="mt-5 max-w-[380px] text-[15px] leading-relaxed text-mute">{t.heroText}</p>
@@ -25,11 +25,11 @@ export function HeroBanner({ t }: { t: Dict }) {
         </div>
         <div className="relative h-[280px] md:h-auto">
           <div className="absolute bottom-0 left-6 right-6 top-2 overflow-hidden rounded-t-[26px] md:left-auto md:top-6 md:w-[86%]">
-            <Image src="/img/hero.jpg" alt="Professional smiling in a studio portrait" fill priority sizes="(min-width:768px) 40vw, 100vw" className="object-cover object-[50%_30%]" />
+            <Image src="/img/hero.jpg" alt={t.heroAlt} fill priority sizes="(min-width:768px) 40vw, 100vw" className="object-cover object-[50%_30%]" />
           </div>
           <div className="absolute bottom-5 left-3 z-10 md:bottom-7 md:left-2 flex items-center gap-3 rounded-2xl border border-white/60 bg-white/90 px-4 py-3 shadow-lift backdrop-blur">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-white"><Briefcase className="h-[18px] w-[18px]" /></span>
-            <div><p className="text-[13px] font-semibold text-ink">Jobs · Services · Microtasks</p><p className="text-[12px] text-mute">One account, both sides</p></div>
+            <div><p className="text-[13px] font-semibold text-ink">{t.heroChip1}</p><p className="text-[12px] text-mute">{t.heroChip2}</p></div>
           </div>
         </div>
       </div>
@@ -61,7 +61,7 @@ export function ActivityCard({ t, stats }: { t: Dict; stats: { pending: number; 
           <span className="absolute inset-0 grid place-items-center text-[20px] font-semibold tabular-nums text-ink">{pct}%</span>
         </div>
       </div>
-      {!stats && <p className="mt-4 border-t border-line pt-3 text-[12.5px] text-mute">Your real numbers appear here once you start working.</p>}
+      {!stats && <p className="mt-4 border-t border-line pt-3 text-[12.5px] text-mute">{t.activityNote}</p>}
     </Card>
   );
 }
@@ -159,7 +159,7 @@ export function ProCard({ t }: { t: Dict }) {
       <p className="text-[24px] font-bold uppercase tracking-tight">{t.proTitle}</p>
       <p className="mt-2 max-w-[260px] text-[14px] leading-relaxed text-white/80">{t.proText}</p>
       <ul className="mb-6 mt-5 space-y-2 text-[13.5px] text-white/85">
-        {['Highlighted profile in search', 'More active applications', 'Profile & proposal analytics'].map((x) => <li key={x} className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-full bg-white/20"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden><path d="M2 5.2 4 7l4-4.4" fill="none" stroke="white" strokeWidth="1.6" strokeLinecap="round" /></svg></span>{x}</li>)}
+        {[t.pro1, t.pro2, t.pro3].map((x) => <li key={x} className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-full bg-white/20"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden><path d="M2 5.2 4 7l4-4.4" fill="none" stroke="white" strokeWidth="1.6" strokeLinecap="round" /></svg></span>{x}</li>)}
       </ul>
       <Link href="/pricing" className="mt-auto inline-flex h-11 w-fit items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[#0b4a3d] transition hover:bg-white/90 active:scale-[.98]">
         {t.explorePlans}<ArrowRight className="h-4 w-4" />
@@ -176,8 +176,8 @@ export function JobCard({ job, t, compact }: { job: Job; t: Dict; compact?: bool
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-mute">
-              <span>{ago(job.created_at)}</span><span>·</span><span>{job.pay_type === 'hourly' ? t.hourly : t.fixed}</span>
-              <span>·</span><span className="capitalize">{job.experience}</span>
+              <span>{ago(job.created_at, t)}</span><span>·</span><span>{job.pay_type === 'hourly' ? t.hourly : t.fixed}</span>
+              <span>·</span><span>{t[`lv_${job.experience}`]}</span>
             </p>
             <h3 className="mt-1.5 text-[17px] font-semibold leading-snug tracking-tight text-ink group-hover:text-brand">{job.title}</h3>
           </div>
@@ -197,7 +197,7 @@ export function JobCard({ job, t, compact }: { job: Job; t: Dict; compact?: bool
 }
 
 export function TalentCard({ p, t }: { p: Talent; t: Dict }) {
-  const av = { available: ['green', 'Available'], limited: ['amber', 'Limited'], unavailable: ['gray', 'Unavailable'] }[p.availability] as ['green' | 'amber' | 'gray', string];
+  const av = { available: ['green', t.av_available], limited: ['amber', t.av_limited], unavailable: ['gray', t.av_unavailable] }[p.availability] as ['green' | 'amber' | 'gray', string];
   return (
     <Card hover className="flex h-full flex-col p-5">
       <div className="flex items-start gap-3.5">

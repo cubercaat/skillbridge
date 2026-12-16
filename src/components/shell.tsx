@@ -172,7 +172,7 @@ function ProfileMenu({ me }: { me: NonNullable<ShellUser> }) {
   const other = me.active_mode === 'client' ? 'freelancer' : 'client';
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((v) => !v)} aria-label="Profile menu" aria-expanded={open} className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-line">
+      <button onClick={() => setOpen((v) => !v)} aria-label={t.profileMenu} aria-expanded={open} className="rounded-full ring-offset-2 transition hover:ring-2 hover:ring-line">
         <Avatar src={me.avatar_url} name={me.full_name} size={44} />
       </button>
       <AnimatePresence>
@@ -197,6 +197,21 @@ function ProfileMenu({ me }: { me: NonNullable<ShellUser> }) {
   );
 }
 
+/** EN / UZ / RU switch — saves a cookie and reloads so server pages render in the new language. */
+export function LangSwitch({ className, full, dark }: { className?: string; full?: boolean; dark?: boolean }) {
+  const { lang, t } = useI18n();
+  return (
+    <div role="group" aria-label={t.language_l} className={cn('items-center gap-0.5 rounded-xl border p-1', dark ? 'border-white/15 bg-white/5' : 'border-line bg-white', full && 'w-full', className)}>
+      {LANGS.map((l) => (
+        <button key={l.code} onClick={() => l.code !== lang && setLang(l.code)} aria-pressed={l.code === lang} title={l.label}
+          className={cn('h-9 rounded-lg px-2.5 text-xs font-semibold transition', full && 'flex-1', l.code === lang ? 'bg-dark text-white' : 'text-mute hover:text-ink')}>
+          {l.code.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Topbar({ me, notifications, title, icon }: { me: ShellUser; notifications: Notification[]; title?: string; icon?: React.ReactNode }) {
   const { t, lang } = useI18n();
   const router = useRouter();
@@ -206,20 +221,19 @@ export function Topbar({ me, notifications, title, icon }: { me: ShellUser; noti
   useEffect(() => setMenu(false), [path]);
   return (
     <>
-      <header className="flex items-center gap-3 pb-6">
-        <button className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-white lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}><Menu className="h-5 w-5" /></button>
-        {title && <h1 className="hidden items-center gap-2.5 text-[30px] font-semibold tracking-tight text-ink md:flex">{icon}{title}</h1>}
+      <header className="flex flex-wrap items-center gap-3 pb-6">
+        <button className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-white lg:hidden" aria-label={t.openMenu} onClick={() => setMenu(true)}><Menu className="h-5 w-5" /></button>
+        {title && <h1 className="mr-auto hidden items-center gap-2.5 whitespace-nowrap text-[28px] font-semibold tracking-tight text-ink md:flex xl:text-[30px]">{icon}{title}</h1>}
         <div className="ml-auto flex flex-1 items-center justify-end gap-2.5 md:flex-none">
-          <form role="search" className="relative flex-1 md:w-[300px] md:flex-none" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`); }}>
+          <form role="search" className="relative flex-1 md:w-[220px] md:flex-none xl:w-[300px]" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`); }}>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-mute" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.searchPh} aria-label={t.search}
               className="h-11 w-full rounded-xl border border-line bg-white pl-10 pr-3 text-[15px] placeholder:text-mute/80 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10" />
           </form>
           {me && <Notifications items={notifications} />}
           <Link href={me ? '/dashboard/jobs/new' : '/login?next=/dashboard/jobs/new'} className={btn('dark', 'md', 'hidden sm:inline-flex')}><Plus className="h-4 w-4" />{t.postJob}</Link>
-          {me ? <ProfileMenu me={me} /> : (
-            <div className="hidden gap-1 sm:flex">{LANGS.map((l) => <button key={l.code} onClick={() => setLang(l.code)} className={cn('h-11 rounded-xl px-2.5 text-xs font-semibold', l.code === lang ? 'bg-white text-ink border border-line' : 'text-mute')}>{l.code.toUpperCase()}</button>)}</div>
-          )}
+          <LangSwitch className="hidden sm:flex" />
+          {me && <ProfileMenu me={me} />}
         </div>
       </header>
       <AnimatePresence>
@@ -227,8 +241,9 @@ export function Topbar({ me, notifications, title, icon }: { me: ShellUser; noti
           <motion.div className="fixed inset-0 z-[80] bg-dark/40 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenu(false)}>
             <motion.aside initial={{ x: -320 }} animate={{ x: 0 }} exit={{ x: -320 }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()} className="flex h-full w-[290px] flex-col bg-white px-5 py-6">
-              <div className="flex items-center justify-between px-2"><Logo href="/dashboard" /><button aria-label="Close menu" onClick={() => setMenu(false)} className="rounded-xl p-2 hover:bg-black/5"><X className="h-5 w-5" /></button></div>
+              <div className="flex items-center justify-between px-2"><Logo href="/dashboard" /><button aria-label={t.closeMenu} onClick={() => setMenu(false)} className="rounded-xl p-2 hover:bg-black/5"><X className="h-5 w-5" /></button></div>
               <Link href={me ? '/dashboard/jobs/new' : '/login'} className={btn('brand', 'md', 'mt-6 w-full')}><Plus className="h-4 w-4" />{t.postJob}</Link>
+              <LangSwitch className="mt-4 flex" full />
               <div className="mt-6 flex-1 overflow-y-auto"><NavList onNav={() => setMenu(false)} /></div>
               <div className="mt-4 border-t border-line pt-4"><UserBlock me={me} /></div>
             </motion.aside>

@@ -17,8 +17,8 @@ export default async function JobPage({ params }: { params: { id: string } }) {
   const isOwner = me?.id === job.client_id;
   const facts = [
     [t.budget, `${money(job.budget_min)}–${money(job.budget_max)}${job.pay_type === 'hourly' ? t.perHour : ''}`, Layers],
-    [t.deadline, job.deadline ?? '—', CalendarDays], [t.level, job.experience, Users],
-    [t.duration, job.duration ?? '—', Clock], ['Location', job.is_remote ? t.remote : job.location, MapPin],
+    [t.deadline, job.deadline ?? '—', CalendarDays], [t.level, t[`lv_${job.experience}`], Users],
+    [t.duration, job.duration ?? '—', Clock], [t.location, job.is_remote ? t.remote : job.location, MapPin],
   ] as const;
   return (
     <>
@@ -27,7 +27,7 @@ export default async function JobPage({ params }: { params: { id: string } }) {
       <Link href="/jobs" className="mb-4 inline-flex items-center gap-2 text-sm text-mute hover:text-ink"><ArrowLeft className="h-4 w-4" />{t.findJobs}</Link>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="p-6 sm:p-8">
-          <p className="text-[13px] text-mute">{ago(job.created_at)} · {job.pay_type === 'hourly' ? t.hourly : t.fixed} · {job.applications_count} {t.proposals.toLowerCase()}</p>
+          <p className="text-[13px] text-mute">{ago(job.created_at, t)} · {job.pay_type === 'hourly' ? t.hourly : t.fixed} · {job.applications_count} {t.proposals.toLowerCase()}</p>
           <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-[30px]">{job.title}</h1>
           <div className="mt-4 flex flex-wrap gap-2">{job.skills.map((s) => <Badge key={s}>{s}</Badge>)}</div>
           <div className="mt-6 whitespace-pre-line border-t border-line pt-6 text-[15.5px] leading-[1.7] text-ink/90">{job.description}</div>
@@ -35,7 +35,7 @@ export default async function JobPage({ params }: { params: { id: string } }) {
         <div className="space-y-5">
           <Card className="p-6">
             <dl className="space-y-3.5">
-              {facts.map(([k, v, I]) => <div key={k} className="flex items-center gap-3 text-[14px]"><I className="h-4 w-4 text-mute" /><dt className="text-mute">{k}</dt><dd className="ml-auto font-medium capitalize text-ink">{v}</dd></div>)}
+              {facts.map(([k, v, I]) => <div key={k} className="flex items-center gap-3 text-[14px]"><I className="h-4 w-4 text-mute" /><dt className="text-mute">{k}</dt><dd className="ml-auto text-right font-medium text-ink">{v}</dd></div>)}
             </dl>
             <div className="mt-6 space-y-2.5">
               {!isOwner && job.status === 'open' && (me || !isConfigured
@@ -50,7 +50,7 @@ export default async function JobPage({ params }: { params: { id: string } }) {
               <p className="mb-4 text-[13px] font-medium uppercase tracking-wide text-mute">{t.aboutClient}</p>
               <div className="flex items-center gap-3"><Avatar src={job.client.avatar_url} name={job.client.full_name} size={44} />
                 <div><p className="font-semibold text-ink">{job.client.full_name}</p><p className="text-[13px] text-mute">{job.client.country}</p></div></div>
-              <p className="mt-4 flex items-start gap-2 rounded-xl bg-brand-50 p-3 text-[12.5px] text-brand"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />Keep messages and payments on SkillBridge — never pay or share passwords outside the platform.</p>
+              <p className="mt-4 flex items-start gap-2 rounded-xl bg-brand-50 p-3 text-[12.5px] text-brand"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />{t.safetyClient}</p>
             </Card>
           )}
         </div>

@@ -5,9 +5,10 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseServer } from './supabase/server';
 import { SUPABASE_URL } from './supabase/config';
+import { getDict } from './i18n/server';
 
 export type ActionResult = { ok: boolean; error?: string; fieldErrors?: Record<string, string[]>; data?: unknown };
-const DEMO: ActionResult = { ok: false, error: 'Demo mode: connect Supabase to enable this action.' };
+const demo = (): ActionResult => ({ ok: false, error: getDict().demoAction });
 const fail = (e: unknown): ActionResult => ({ ok: false, error: e instanceof Error ? e.message : String((e as any)?.message ?? e) });
 const site = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
@@ -32,9 +33,9 @@ export async function registerAction(input: z.infer<typeof registerSchema>): Pro
   const p = registerSchema.safeParse(input);
   if (!p.success) return { ok: false, fieldErrors: p.error.flatten().fieldErrors };
   const sb = supabaseServer();
-  if (!sb) return DEMO;
+  if (!sb) return demo();
   const { data: taken } = await sb.from('profiles').select('user_id').eq('username', p.data.username).maybeSingle();
-  if (taken) return { ok: false, fieldErrors: { username: ['This username is taken'] } };
+  if (taken) return { ok: false, fieldErrors: { username: [getDict().usernameTaken] } };
   const { email, password, ...meta } = p.data;
   const { error } = await sb.auth.signUp({ email, password, options: { data: meta, emailRedirectTo: `${site()}/auth/callback?next=/onboarding` } });
   if (error) return fail(error);
@@ -43,18 +44,18 @@ export async function registerAction(input: z.infer<typeof registerSchema>): Pro
 
 export async function loginAction(input: { email: string; password: string; next?: string }): Promise<ActionResult> {
   const p = z.object({ email: z.string().email(), password: z.string().min(1) }).safeParse(input);
-  if (!p.success) return { ok: false, error: 'Enter your email and password.' };
+  if (!p.success) return { ok: false, error: getDict().enterLogin };
   const sb = supabaseServer();
-  if (!sb) return DEMO;
+  if (!sb) return demo();
   const { error } = await sb.auth.signInWithPassword(p.data);
-  if (error) return { ok: false, error: error.message.includes('confirm') ? 'Please verify your email first.' : 'Incorrect email or password.' };
+  if (error) return { ok: false, error: error.message.includes('confirm') ? getDict().verifyFirst : getDict().wrongLogin };
   return { ok: true, data: input.next?.startsWith('/') ? input.next : '/dashboard' };
 }
 
 export async function forgotAction(email: string): Promise<ActionResult> {
-  if (!z.string().email().safeParse(email).success) return { ok: false, error: 'Enter a valid email.' };
+  if (!z.string().email().safeParse(email).success) return { ok: false, error: getDict().v_email };
   const sb = supabaseServer();
-  if (!sb) return DEMO;
+  if (!sb) return demo();
   await sb.auth.resetPasswordForEmail(email, { redirectTo: `${site()}/auth/callback?next=/reset-password` });
   return { ok: true }; // same answer whether or not the email exists
 }
@@ -62,7 +63,7 @@ export async function forgotAction(email: string): Promise<ActionResult> {
 export async function resetPasswordAction(password: string): Promise<ActionResult> {
   if (password.length < 10) return { ok: false, error: 'At least 10 characters.' };
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
+  if (!sb) return demo();
   if (!user) return { ok: false, error: 'Reset link expired. Request a new one.' };
   const { error } = await sb.auth.updateUser({ password });
   return error ? fail(error) : { ok: true };
@@ -93,8 +94,8 @@ export async function updateProfileAction(input: z.infer<typeof profileSchema>):
   const p = profileSchema.safeParse(input);
   if (!p.success) return { ok: false, fieldErrors: p.error.flatten().fieldErrors };
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const { error } = await sb.from('profiles').update(p.data).eq('user_id', user.id);
   if (error) return fail(error);
   revalidatePath('/', 'layout');
@@ -105,8 +106,8 @@ export async function setSkillsAction(names: string[]): Promise<ActionResult> {
   const p = z.array(z.string().trim().min(1).max(40)).max(20).safeParse(names);
   if (!p.success) return { ok: false, error: 'Up to 20 skills.' };
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const { data: skills } = await sb.from('skills').select('id,name').in('name', p.data);
   await sb.from('user_skills').delete().eq('user_id', user.id);
   if (skills?.length) await sb.from('user_skills').insert(skills.map((s) => ({ user_id: user.id, skill_id: s.id })));
@@ -115,8 +116,8 @@ export async function setSkillsAction(names: string[]): Promise<ActionResult> {
 
 export async function switchModeAction(mode: 'freelancer' | 'client'): Promise<ActionResult> {
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   await sb.from('profiles').update({ active_mode: mode }).eq('user_id', user.id);
   revalidatePath('/', 'layout');
   return { ok: true };
@@ -126,8 +127,8 @@ export async function switchModeAction(mode: 'freelancer' | 'client'): Promise<A
 export async function deleteAccountAction(confirm: string): Promise<ActionResult> {
   if (confirm !== 'DELETE') return { ok: false, error: 'Type DELETE to confirm.' };
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) return { ok: false, error: 'Account deletion is not configured on the server.' };
   const admin = createClient(SUPABASE_URL, key, { auth: { persistSession: false } });
@@ -157,8 +158,8 @@ export async function createJobAction(input: z.infer<typeof jobSchema>): Promise
   const p = jobSchema.safeParse(input);
   if (!p.success) return { ok: false, fieldErrors: p.error.flatten().fieldErrors };
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const { data, error } = await sb.from('jobs').insert({ ...p.data, deadline: p.data.deadline || null, client_id: user.id }).select('id').single();
   if (error) return fail(error);
   revalidatePath('/jobs');
@@ -167,8 +168,8 @@ export async function createJobAction(input: z.infer<typeof jobSchema>): Promise
 
 export async function closeJobAction(jobId: string): Promise<ActionResult> {
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const { error } = await sb.from('jobs').update({ status: 'closed' }).eq('id', jobId).eq('client_id', user.id);
   if (error) return fail(error);
   revalidatePath('/dashboard/jobs');
@@ -182,22 +183,22 @@ const applySchema = z.object({
   delivery_days: z.coerce.number().int().min(1).max(365),
 });
 export async function applyAction(input: z.infer<typeof applySchema>): Promise<ActionResult> {
-  if (!supabaseServer()) return DEMO;
+  if (!supabaseServer()) return demo();
   const p = applySchema.safeParse(input);
   if (!p.success) return { ok: false, fieldErrors: p.error.flatten().fieldErrors };
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in to apply.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const { error } = await sb.from('job_applications').insert({ ...p.data, freelancer_id: user.id });
-  if (error) return { ok: false, error: error.code === '23505' ? 'You already applied to this job.' : error.message };
+  if (error) return { ok: false, error: error.code === '23505' ? getDict().alreadyApplied2 : error.message };
   revalidatePath(`/jobs/${p.data.job_id}`);
   return { ok: true };
 }
 
 export async function setApplicationStatusAction(appId: string, status: 'under_review' | 'shortlisted' | 'rejected' | 'withdrawn'): Promise<ActionResult> {
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const { error } = await sb.rpc('set_application_status', { p_app: appId, p_status: status });
   if (error) return fail(error);
   revalidatePath('/dashboard', 'layout');
@@ -206,8 +207,8 @@ export async function setApplicationStatusAction(appId: string, status: 'under_r
 
 export async function hireAction(appId: string): Promise<ActionResult> {
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const { data, error } = await sb.rpc('hire_applicant', { p_application: appId });
   if (error) return fail(error);
   revalidatePath('/dashboard', 'layout');
@@ -217,8 +218,8 @@ export async function hireAction(appId: string): Promise<ActionResult> {
 // ───────────── Microtasks ─────────────
 export async function acceptTaskAction(taskId: string): Promise<ActionResult> {
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const { error } = await sb.rpc('accept_microtask', { p_task: taskId });
   if (error) return fail(error);
   revalidatePath('/tasks');
@@ -228,8 +229,8 @@ export async function acceptTaskAction(taskId: string): Promise<ActionResult> {
 // ───────────── Saved & notifications ─────────────
 export async function toggleSaveAction(kind: 'job' | 'freelancer' | 'service' | 'task', itemId: string): Promise<ActionResult> {
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in to save.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const key = { user_id: user.id, kind, item_id: itemId };
   const { data } = await sb.from('saved_items').select('item_id').match(key).maybeSingle();
   const { error } = data ? await sb.from('saved_items').delete().match(key) : await sb.from('saved_items').insert(key);
@@ -240,7 +241,7 @@ export async function toggleSaveAction(kind: 'job' | 'freelancer' | 'service' | 
 
 export async function markNotificationsReadAction(): Promise<ActionResult> {
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
+  if (!sb) return demo();
   if (!user) return { ok: false };
   await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', user.id).is('read_at', null);
   revalidatePath('/', 'layout');
@@ -250,8 +251,8 @@ export async function markNotificationsReadAction(): Promise<ActionResult> {
 export async function confirmAdultAction(): Promise<ActionResult> {
   // users.is_adult_confirmed is not client-writable; done with the service role after an explicit user confirmation.
   const { sb, user } = await authed();
-  if (!sb) return DEMO;
-  if (!user) return { ok: false, error: 'Please log in.' };
+  if (!sb) return demo();
+  if (!user) return { ok: false, error: getDict().loginFirst };
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) return { ok: false, error: 'Not configured on the server.' };
   const admin = createClient(SUPABASE_URL, key, { auth: { persistSession: false } });

@@ -19,10 +19,10 @@ export default async function TalentPage({ searchParams }: { searchParams: SP })
       <DemoBanner />
       <div className="mb-5 rounded-card border border-line bg-white p-3">
         <Filters defs={[
-          { name: 'q', label: t.skills, type: 'text', placeholder: 'Skill or name…' },
+          { name: 'q', label: t.skills, type: 'text', placeholder: t.skillOrName },
           { name: 'country', label: t.country, type: 'text', placeholder: t.country },
-          { name: 'avail', label: t.availability, options: [{ value: 'available', label: 'Available' }, { value: 'limited', label: 'Limited' }] },
-          { name: 'maxRate', label: 'Max $/hr', options: ['25', '50', '75', '100'].map((v) => ({ value: v, label: `≤ $${v}/hr` })) },
+          { name: 'avail', label: t.availability, options: [{ value: 'available', label: t.av_available }, { value: 'limited', label: t.av_limited }] },
+          { name: 'maxRate', label: t.maxRate, options: ['25', '50', '75', '100'].map((v) => ({ value: v, label: `≤ $${v}/hr` })) },
           { name: 'minRating', label: t.rating, options: ['4.5', '4.8', '4.9'].map((v) => ({ value: v, label: `${v}+ ★` })) },
         ]} />
       </div>

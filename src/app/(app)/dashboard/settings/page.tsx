@@ -13,7 +13,7 @@ export default async function SettingsPage() {
     <>
       <Top title={t.settings} icon={<Settings className="h-7 w-7" strokeWidth={1.8} />} />
       <DemoBanner />
-      {p ? <SettingsForm initial={p} /> : <Empty title="Sign in to edit your profile" action={<LinkButton href="/login?next=/dashboard/settings">{t.login}</LinkButton>} />}
+      {p ? <SettingsForm initial={p} /> : <Empty title={t.signInEdit} action={<LinkButton href="/login?next=/dashboard/settings">{t.login}</LinkButton>} />}
     </>
   );
 }

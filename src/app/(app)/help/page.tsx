@@ -4,15 +4,15 @@ import { Card } from '@/components/ui';
 import { getDict } from '@/lib/i18n/server';
 
 export const metadata = { title: 'Help Center' };
-const topics = [
-  [UserRound, 'Account', [['Switching between freelancer and client', 'Open the profile menu (top right) and choose “Switch mode”, or use Settings. Only accounts registered as “Both” can switch.'], ['Changing language', 'Use the EN / UZ / RU buttons in the profile menu or Settings.'], ['Deleting your account', 'Settings → Delete account. This removes your data permanently.']]],
-  [Briefcase, 'Jobs', [['Posting a job', 'Click “Post a Job”, describe the outcome, set a budget range and publish. You get a notification for every application.'], ['Hiring', 'Open My Jobs → a job → Applicants. Shortlist, reject or hire. Hiring creates a project and closes the job.'], ['Withdrawing an application', 'My Applications → Withdraw. Possible until the client accepts or rejects it.']]],
-  [Package, 'Services & microtasks', [['Accepting a microtask', 'Some tasks are exclusive (one worker), others allow several. You can hold up to five open tasks at a time.']]],
-  [Wallet, 'Payments', [['When do I get paid?', 'Payment processing launches with a licensed provider. Every payment will be recorded in a ledger visible under Earnings.'], ['Age requirement', 'Paid work and payouts require confirming you are 18 or older.']]],
-  [ShieldAlert, 'Safety', [['Stay on the platform', 'Never pay outside SkillBridge, never share passwords or one-time codes, and be careful with unexpected links or files.'], ['Report a problem', 'Use the report option on any listing or profile. Moderators review every report.']]],
-] as const;
 export default function Help() {
   const t = getDict();
+  const topics = [
+    [UserRound, t.hAccount, [[t.hq1, t.ha1], [t.hq2, t.ha2], [t.hq3, t.ha3]]],
+    [Briefcase, t.hJobs, [[t.hq4, t.ha4], [t.hq5, t.ha5], [t.hq6, t.ha6]]],
+    [Package, t.hServices, [[t.hq7, t.ha7]]],
+    [Wallet, t.hPayments, [[t.hq8, t.ha8], [t.hq9, t.ha9]]],
+    [ShieldAlert, t.hSafety, [[t.hq10, t.ha10], [t.hq11, t.ha11]]],
+  ] as const;
   return (
     <>
       <Top title={t.helpCenter} icon={<LifeBuoy className="h-7 w-7" strokeWidth={1.8} />} />

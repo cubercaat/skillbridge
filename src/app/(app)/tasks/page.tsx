@@ -9,7 +9,7 @@ import { getDict, getLang } from '@/lib/i18n/server';
 import { money } from '@/lib/utils';
 
 export const metadata = { title: 'Microtasks' };
-const left = (iso: string) => { const h = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 3600_000)); return h >= 48 ? `${Math.round(h / 24)}d left` : `${h}h left`; };
+const left = (iso: string, t: { left_h: string; left_d: string }) => { const h = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 3600_000)); return h >= 48 ? `${Math.round(h / 24)}${t.left_d}` : `${h}${t.left_h}`; };
 export default async function TasksPage({ searchParams }: { searchParams: { cat?: string } }) {
   const t = getDict(), lang = getLang();
   const [cats, tasks] = await Promise.all([getCategories(), getTasks(searchParams.cat)]);
@@ -33,7 +33,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { cat?
                 <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-mute">{k.requirements}</p>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5">
                   <span className="flex gap-4 text-[13px] text-mute">
-                    <span className="flex items-center gap-1.5"><Timer className="h-4 w-4" />{left(k.deadline)}</span>
+                    <span className="flex items-center gap-1.5"><Timer className="h-4 w-4" />{left(k.deadline, t)}</span>
                     <span className="flex items-center gap-1.5"><Users className="h-4 w-4" />{spots} {t.spotsLeft}</span>
                   </span>
                   <AcceptTaskButton taskId={k.id} full={spots <= 0} />
