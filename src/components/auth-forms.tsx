@@ -6,12 +6,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Eye, EyeOff, MailCheck } from 'lucide-react';
-import { Button, Field, Input, Select } from './ui';
+import { Button, Field, Input } from './ui';
 import { useI18n } from '@/lib/i18n/client';
 import { forgotAction, loginAction, registerAction, resetPasswordAction } from '@/lib/actions';
 import { cn, tr } from '@/lib/utils';
 
-const COUNTRIES = ['Uzbekistan', 'Kazakhstan', 'Kyrgyzstan', 'Tajikistan', 'Turkmenistan', 'Russia', 'Turkey', 'United Arab Emirates', 'Germany', 'United Kingdom', 'United States', 'Canada', 'India', 'Pakistan', 'Philippines', 'Indonesia', 'Egypt', 'Nigeria', 'Brazil', 'Other'];
 
 function Password({ id, reg, invalid }: { id: string; reg: any; invalid?: boolean }) {
   const { t } = useI18n();
@@ -40,7 +39,7 @@ export function LoginForm() {
         if (r.ok) { router.push(r.data as string); router.refresh(); } else setErr(r.error);
       })}>
         <FormError msg={err} />
-        <Field id="em" label={t.email}><Input id="em" type="email" autoComplete="email" {...f.register('email', { required: true })} /></Field>
+        <Field id="em" label={t.email}><Input id="em" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" {...f.register('email', { required: true })} /></Field>
         <Field id="pw" label={t.password}><Password id="pw" reg={f.register('password', { required: true })} /></Field>
         <div className="flex justify-end"><Link href="/forgot-password" className="text-[13.5px] font-medium text-brand hover:underline">{t.forgot}</Link></div>
         <Button type="submit" size="lg" className="w-full" loading={f.formState.isSubmitting}>{t.login}</Button>
@@ -52,19 +51,16 @@ export function LoginForm() {
 
 const reg = z.object({
   full_name: z.string().trim().min(2, 'v_name'),
-  username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, 'v_username'),
   email: z.string().trim().email('v_email'),
-  password: z.string().min(10, 'v_pw10').regex(/\d/, 'v_pwNum').regex(/[A-Za-z]/, 'v_pwLetter'),
-  country: z.string().min(2, 'v_country'),
-  language: z.enum(['en', 'uz', 'ru']),
+  password: z.string().min(8, 'v_pw10'),
   intent: z.enum(['freelancer', 'client', 'both']),
   terms: z.literal(true, { errorMap: () => ({ message: 'v_terms' }) }),
 });
 export function RegisterForm() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   const [err, setErr] = useState<string>();
-  const f = useForm<z.infer<typeof reg>>({ resolver: zodResolver(reg), defaultValues: { intent: 'both', language: lang, country: '' } });
+  const f = useForm<z.infer<typeof reg>>({ resolver: zodResolver(reg), defaultValues: { intent: 'both' } });
   const e = f.formState.errors;
   const intent = f.watch('intent');
   return (
@@ -74,25 +70,19 @@ export function RegisterForm() {
       <form noValidate className="mt-8 space-y-4" onSubmit={f.handleSubmit(async ({ terms, ...v }) => {
         setErr(undefined);
         const r = await registerAction(v);
-        if (r.ok) router.push(`/verify-email?email=${encodeURIComponent(v.email)}`);
+        if (r.ok) { router.push(r.data as string); router.refresh(); }
         else { Object.entries(r.fieldErrors ?? {}).forEach(([k, m]) => f.setError(k as any, { message: m?.[0] })); setErr(r.error); }
       })}>
         <FormError msg={err} />
+        {err && err === t.emailExists && <Link href="/login" className="block text-center text-sm font-medium text-brand hover:underline">{t.login} →</Link>}
+        <Field id="fn" label={t.fullName} error={tr(t, e.full_name?.message)}><Input id="fn" autoComplete="name" aria-invalid={!!e.full_name} {...f.register('full_name')} /></Field>
+        <Field id="em" label={t.email} error={tr(t, e.email?.message)}><Input id="em" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" aria-invalid={!!e.email} {...f.register('email')} /></Field>
+        <Field id="pw-new" label={t.password} error={tr(t, e.password?.message)} hint={t.pwHint}><Password id="pw-new" reg={f.register('password')} invalid={!!e.password} /></Field>
         <fieldset><legend className="mb-1.5 text-[13px] font-medium">{t.intent}</legend>
           <div className="grid grid-cols-3 gap-2">{([['freelancer', t.intentF], ['client', t.intentC], ['both', t.intentB]] as const).map(([v, l]) => (
-            <label key={v} className={cn('flex min-h-[52px] cursor-pointer items-center justify-center rounded-xl border px-2 text-center text-[13px] font-medium leading-tight transition', intent === v ? 'border-dark bg-dark text-white' : 'border-line hover:border-ink/30')}>
+            <label key={v} className={cn('flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border px-2 text-center text-[13px] font-medium leading-tight transition', intent === v ? 'border-dark bg-dark text-white' : 'border-line hover:border-ink/30')}>
               <input type="radio" value={v} className="sr-only" {...f.register('intent')} />{l}</label>))}</div>
         </fieldset>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="fn" label={t.fullName} error={tr(t, e.full_name?.message)}><Input id="fn" autoComplete="name" aria-invalid={!!e.full_name} {...f.register('full_name')} /></Field>
-          <Field id="un" label={t.username} error={tr(t, e.username?.message)}><Input id="un" autoComplete="username" aria-invalid={!!e.username} {...f.register('username')} /></Field>
-        </div>
-        <Field id="em" label={t.email} error={tr(t, e.email?.message)}><Input id="em" type="email" autoComplete="email" aria-invalid={!!e.email} {...f.register('email')} /></Field>
-        <Field id="pw-new" label={t.password} error={tr(t, e.password?.message)} hint={t.pwHint}><Password id="pw-new" reg={f.register('password')} invalid={!!e.password} /></Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="co" label={t.country} error={tr(t, e.country?.message)}><Select id="co" aria-invalid={!!e.country} {...f.register('country')}><option value="">—</option>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-          <Field id="la" label={t.language}><Select id="la" {...f.register('language')}><option value="en">English</option><option value="uz">O'zbekcha</option><option value="ru">Русский</option></Select></Field>
-        </div>
         <label className="flex items-start gap-3 text-[13.5px] text-mute"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#087F67]" {...f.register('terms')} />
           <span>{t.agree1} <Link href="/terms" className="text-ink underline">{t.terms}</Link> {t.and} <Link href="/privacy" className="text-ink underline">{t.privacyPolicy}</Link>.{e.terms && <span role="alert" className="block text-red-600">{tr(t, e.terms.message)}</span>}</span></label>
         <Button type="submit" size="lg" className="w-full" loading={f.formState.isSubmitting}>{t.register}</Button>
@@ -113,7 +103,7 @@ export function ForgotForm() {
       <h1 className="text-[30px] font-semibold tracking-tight">{t.forgot}</h1>
       <form noValidate className="mt-8 space-y-4" onSubmit={f.handleSubmit(async (v) => { const r = await forgotAction(v.email); r.ok ? setSent(true) : setErr(r.error); })}>
         <FormError msg={err} />
-        <Field id="em" label={t.email}><Input id="em" type="email" autoComplete="email" {...f.register('email', { required: true })} /></Field>
+        <Field id="em" label={t.email}><Input id="em" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" {...f.register('email', { required: true })} /></Field>
         <Button type="submit" size="lg" className="w-full" loading={f.formState.isSubmitting}>{t.sendReset}</Button>
       </form>
       <p className="mt-6 text-center text-sm"><Link href="/login" className="text-mute hover:text-ink">← {t.login}</Link></p>

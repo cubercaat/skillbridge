@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseServer } from './supabase/server';
 import { SUPABASE_URL } from './supabase/config';
-import { getDict } from './i18n/server';
+import { getDict, getLang } from './i18n/server';
 
 export type ActionResult = { ok: boolean; error?: string; fieldErrors?: Record<string, string[]>; data?: unknown };
 const demo = (): ActionResult => ({ ok: false, error: getDict().demoAction });
@@ -29,34 +29,56 @@ async function authed() {
 // ───────────── Auth ─────────────
 const registerSchema = z.object({
   full_name: z.string().trim().min(2).max(80),
-  username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, '3–30 letters, numbers or _'),
-  email: z.string().trim().email(),
-  password: z.string().min(10, 'At least 10 characters').regex(/[A-Za-z]/).regex(/\d/, 'Include a number'),
-  country: z.string().min(2),
-  language: z.enum(['en', 'uz', 'ru']),
-  intent: z.enum(['freelancer', 'client', 'both']),
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(8),
+  intent: z.enum(['freelancer', 'client', 'both']).default('both'),
 });
-export async function registerAction(input: z.infer<typeof registerSchema>): Promise<ActionResult> {
+/** Builds a free username from the email, e.g. "zafar.m@x.com" → "zafar_m", "zafar_m2". */
+async function freeUsername(sb: NonNullable<ReturnType<typeof supabaseServer>>, email: string) {
+  const base = (email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'user').slice(0, 24).padEnd(3, '0');
+  for (let i = 0; i < 6; i++) {
+    const name = i === 0 ? base : `${base}${Math.floor(Math.random() * 9000 + 100)}`;
+    const { data } = await sb.from('profiles').select('user_id').eq('username', name).maybeSingle();
+    if (!data) return name;
+  }
+  return `user_${Date.now().toString(36)}`;
+}
+export async function registerAction(input: z.input<typeof registerSchema>): Promise<ActionResult> {
   const p = registerSchema.safeParse(input);
   if (!p.success) return { ok: false, fieldErrors: p.error.flatten().fieldErrors };
   const sb = supabaseServer();
   if (!sb) return demo();
-  const { data: taken } = await sb.from('profiles').select('user_id').eq('username', p.data.username).maybeSingle();
-  if (taken) return { ok: false, fieldErrors: { username: [getDict().usernameTaken] } };
-  const { email, password, ...meta } = p.data;
-  const { error } = await sb.auth.signUp({ email, password, options: { data: meta, emailRedirectTo: `${site()}/auth/callback?next=/onboarding` } });
-  if (error) return fail(error);
-  return { ok: true };
+  const t = getDict();
+  const { email, password, full_name, intent } = p.data;
+  const username = await freeUsername(sb, email);
+  const { data, error } = await sb.auth.signUp({
+    email, password,
+    options: { data: { full_name, username, intent, language: getLang() }, emailRedirectTo: `${site()}/auth/callback?next=/onboarding` },
+  });
+  if (error) {
+    if (/already|registered|exists/i.test(error.message)) return { ok: false, error: t.emailExists };
+    if (/password/i.test(error.message)) return { ok: false, fieldErrors: { password: [t.v_pw10] } };
+    return fail(error);
+  }
+  // Supabase returns an empty identities list when the email is already taken (anti-enumeration).
+  if (data.user && data.user.identities?.length === 0) return { ok: false, error: t.emailExists };
+  // With email confirmation off, the user is signed in right away.
+  return { ok: true, data: data.session ? '/onboarding' : `/verify-email?email=${encodeURIComponent(email)}` };
 }
 
 export async function loginAction(input: { email: string; password: string; next?: string }): Promise<ActionResult> {
-  const p = z.object({ email: z.string().email(), password: z.string().min(1) }).safeParse(input);
-  if (!p.success) return { ok: false, error: getDict().enterLogin };
+  const t = getDict();
+  const p = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1) }).safeParse(input);
+  if (!p.success) return { ok: false, error: t.enterLogin };
   const sb = supabaseServer();
   if (!sb) return demo();
   const { error } = await sb.auth.signInWithPassword(p.data);
-  if (error) return { ok: false, error: error.message.includes('confirm') ? getDict().verifyFirst : getDict().wrongLogin };
-  return { ok: true, data: input.next?.startsWith('/') ? input.next : '/dashboard' };
+  if (error) {
+    if (/confirm/i.test(error.message)) return { ok: false, error: t.verifyFirst };
+    if (/rate|too many/i.test(error.message)) return { ok: false, error: t.tooMany };
+    return { ok: false, error: t.wrongLogin };
+  }
+  return { ok: true, data: input.next?.startsWith('/') && !input.next.startsWith('//') ? input.next : '/dashboard' };
 }
 
 export async function forgotAction(email: string): Promise<ActionResult> {
@@ -68,7 +90,7 @@ export async function forgotAction(email: string): Promise<ActionResult> {
 }
 
 export async function resetPasswordAction(password: string): Promise<ActionResult> {
-  if (password.length < 10) return { ok: false, error: 'At least 10 characters.' };
+  if (password.length < 8) return { ok: false, error: getDict().v_pw10 };
   const { sb, user } = await authed();
   if (!sb) return demo();
   if (!user) return { ok: false, error: 'Reset link expired. Request a new one.' };
